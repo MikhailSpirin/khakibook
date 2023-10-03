@@ -1018,11 +1018,66 @@
 <h1 id="docker-issue">Docker issue</h1>
 <p>I met problem that docker doesn't capture my script cahnges - Dockerfile actually copies script, and if there changes there, it doesn't actually notice it. As a result</p>
 <p>docker build --build-arg CACHEBUST=$(date +%s) --tag flink-python-example:latest .</p>
-<h1 id="issues-which-ive-met">Issues which i've met</h1>
-<pre><code>Caused by: java.lang.ClassCastException: cannot assign instance of org.apache.kafka.clients.consumer.OffsetResetStrategy to field org.apache.flink.connector.kafka.source.enumerator.initializer.ReaderHandledOffsetsInitializer.offsetResetStrategy of type org.apache.kafka.clients.consumer.OffsetResetStrategy in instance of org.apache.flink.connector.kafka.source.enumerator.initializer.ReaderHandledOffsetsInitializer
+<h1 id="monitoring-with-prometheus">Monitoring with Prometheus</h1>
+<p>So the task is to get Flink metrics in K8s cluster (AWS based in my case, with AWS EKS), there shopuld be no manual tuning of dlink jobs to get metrics, nice to have - metrics about general status of Flink Operator. All is helm-based releases.</p>
+<p>Task consist of 3 parts:
+  - Setting up Prometheus to scrap metrics
+  - Setting up Flink to expose metrics
+  - Make Prometheus know waht exactly to scrap</p>
+<h2 id="prometheus">Prometheus</h2>
+<p>I'm talking about general <a href="https://github.com/prometheus-community/helm-charts">prometheus-community</a> app. It is installed as helm release. Basic settings make scrapping very simple: Your Kubernetes POD (important) should have annotiations like</p>
+<pre><code>prometheus.io/path: &quot;/&quot;
+prometheus.io/port: &quot;9249&quot;
+prometheus.io/scrape: &quot;true&quot;
 </code></pre>
-<p>https://stackoverflow.com/questions/72266646/flink-application-classcastexception</p>
-<h1 id="flink-k8s-operator-commands">Flink k8s Operator Commands:</h1>
+<p>So basically no need to change settings, basic Prometheus config is fine.</p>
+<h2 id="exposing-metrics">Exposing metrics</h2>
+<p>For jobmanager and taskmanager, this is set from flink-conf.yaml. In K8s context, this is basically set in config yaml of the Flink app like this:</p>
+<p>```spec:
+  ...
+  flinkConfiguration:
+    ...
+    metrics.reporters: prom
+    metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    metrics.reporter.prom.port: "9249"
+    ...</p>
+<pre><code>Other settings are described in Flink documentation.
+
+As for Flink K8s Operator, exposing metrics are done via same file, but i did it on helm install, by changing defaultConfiguration property this way:
+
+```defaultConfiguration:
+  create: trueso
+  append: true
+  flink-conf.yaml: |+
+    kubernetes.operator.metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    kubernetes.operator.metrics.reporter.prom.port: 9249
+</code></pre>
+<h2 id="how-to-make-prometheus-notice-exposed-metrics">How to make Prometheus notice exposed metrics?</h2>
+<p>This is where i spent most of the time with this task...
+It is important to understand that prometheus with basic config gets metrics from PODS with specific annotattion. Trying to mark flinkdeployment, some service accounts or anything else didn't work form me. What actually worked was exactly <a href="https://nightlies.apache.org/flink/flink-kubernetes-operator-docs-main/docs/custom-resource/pod-template/">this part of docs</a> which sets how pod annotations should look like.</p>
+<p>For Flink Operator, this is set in values for helm install this way:
+```operatorPod:
+  annotations:
+    prometheus.io/path: "/"
+    prometheus.io/port: "9249"
+    prometheus.io/scrape: "true"</p>
+<pre><code>
+Also, i used
+</code></pre>
+<p>k describe pods/...</p>
+<pre><code>
+To check how actual annotastions look like after settings changes. Also, this can be checked from prometheus UI - Main Menu -&gt; Status -&gt; Targets show all targets which are scrapped, also Pods. JobManager pod, TaskManager pod, Flink K8s Operator should be there for monitoring to work.
+
+# Issues which i've met worth some attention
+
+1.
+</code></pre>
+<p>Caused by: java.lang.ClassCastException: cannot assign instance of org.apache.kafka.clients.consumer.OffsetResetStrategy to field org.apache.flink.connector.kafka.source.enumerator.initializer.ReaderHandledOffsetsInitializer.offsetResetStrategy of type org.apache.kafka.clients.consumer.OffsetResetStrategy in instance of org.apache.flink.connector.kafka.source.enumerator.initializer.ReaderHandledOffsetsInitializer
+```
+https://stackoverflow.com/questions/72266646/flink-application-classcastexception</p>
+<p>2.
+Always check examples configuration - to match actually used Flink version.
+I spend lots of time trying to fix issue, which was connected to Dockerfile which builds custom PyFlink image. I my case, Flink 1.15 didn't need liblzma-dev library, but 1.16 actyulally needed it. So when i tried to start example for the newes version, it failed to start with very ugly error, which didn't lead me to any ideas...</p>
 <h1 id="flink-on-kubernetes-important-links">Flink On Kubernetes important links:</h1>
 <p><a href="https://github.com/apache/flink-kubernetes-operator/tree/main/examples">Examples, also pyflink</a></p>
 <p><a href="https://github.com/rmetzger/flink-reactive-mode-k8s-demo/blob/main/README.md">some real flink app on k8s setting up</a></p>
