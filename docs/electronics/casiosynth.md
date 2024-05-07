@@ -6,11 +6,3 @@ https://github.com/Meebleeps/MeeBleeps-Mutant-Synth/blob/master/src/MutantMozziS
 
 casio to arduino keymatrix
 https://forum.arduino.cc/t/old-cassio-61key-piano-with-arduino-mega-matrix/687733
-
-
-
-
-
-
-
-BETWEEN timestamp(from_unixtime({current_execution_ts}/1000)) - interval '25' hour  AND timestamp(from_unixtime({current_execution_ts}/1000)) - interval '1' hour
