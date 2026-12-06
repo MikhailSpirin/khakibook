@@ -1,0 +1,22 @@
+---
+// Placeholder front. The real front (greeting, Latest, Builds, Music, Repairs)
+// comes with the design step.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+		<title>The Dark Khaki Book</title>
+	</head>
+	<body>
+		<main>
+			<h1>The Dark Khaki Book</h1>
+			<p>Mykhailo Spirin. Builds, repairs and music. The front page is being rebuilt.</p>
+			<p><a href={`${base}/curiosities/`}>Open the book of curiosities</a></p>
+		</main>
+	</body>
+</html>
