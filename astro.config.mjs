@@ -10,7 +10,7 @@ const section = (label, directory) => ({
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://mikhailspirin.github.io',
-	base: '/khaki-book',
+	base: '/khakibook',
 	integrations: [
 		starlight({
 			title: 'The Dark Khaki Book',
